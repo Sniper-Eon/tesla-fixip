@@ -115,6 +115,13 @@ log "done $(date)"
       sysctl -w "net.ipv4.conf.$VETH.route_localnet=1" >>"$L" 2>&1
       sysctl -w net.ipv4.conf.all.route_localnet=1 >>"$L" 2>&1
     fi
+    # hotspot clients (ve-cp0) also go through mihomo (allow-lan:true needed in config.yaml)
+    if ip link show ve-cp0 >/dev/null 2>&1; then
+      iptables -w 10 -t nat -I PREROUTING 1 -i ve-cp0 -p tcp --dport 443 -j DNAT --to-destination 127.0.0.1:7892 2>>"$L"
+      iptables -w 10 -t nat -I PREROUTING 1 -i ve-cp0 -p udp --dport 53 -j DNAT --to-destination 127.0.0.1:1053 2>>"$L"
+      iptables -w 10 -t nat -I PREROUTING 1 -i ve-cp0 -p tcp --dport 53 -j DNAT --to-destination 127.0.0.1:1053 2>>"$L"
+      sysctl -w net.ipv4.conf.ve-cp0.route_localnet=1 >>"$L" 2>&1
+    fi
   fi
 
   # 7) PlaidBox toolbox sshd grabs 2222 by default -> disable it so our sshd can bind
