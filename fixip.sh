@@ -117,6 +117,13 @@ log "done $(date)"
     fi
   fi
 
+  # 7) PlaidBox toolbox sshd grabs 2222 by default -> disable it so our sshd can bind
+  TB=/opt/games/var/WebApp.tesla.toolbox/config.json
+  if [ -f "$TB" ]; then
+    sed -i 's/"ssh_enabled": *true/"ssh_enabled": false/; s/"ssh_port": *2222/"ssh_port": 2223/' "$TB" 2>>"$L"
+  fi
+  pkill -f toolbox-sshd 2>/dev/null
+
   echo "=== postboot done $(date) ===" >> "$L"
 ) >/dev/null 2>&1 </dev/null &
 
