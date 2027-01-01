@@ -71,18 +71,25 @@ log "done $(date)"
     sleep 1; i=$((i+1))
   done
 
-  # 5) 重新挂 1000m 召唤 + 不自动重启补丁（/var/car-menu 里副本持久化）
+  # 5) 重新挂 1000m 召唤 + 不自动重启 + drive-modes 补丁（/var/car-menu 里副本持久化）
   if [ -f /var/car-menu/libGUI.patch ] && [ -f /var/car-menu/libUtils.patch ]; then
     G=/usr/tesla/UI/lib/libQtCarGUI.so.1.0.0
     U=/usr/tesla/UI/lib/libQtCarUtils.so.1.0.0
-    umount "$G" 2>/dev/null; umount "$U" 2>/dev/null
+    V=/usr/tesla/UI/lib/libQtCarVAPI.so.1.0.0
+    umount "$G" 2>/dev/null; umount "$U" 2>/dev/null; umount "$V" 2>/dev/null
     mount --bind /var/car-menu/libGUI.patch "$G" 2>>"$L"
     mount -o remount,bind,exec,nosuid,nodev "$G" 2>>"$L"
     mount --bind /var/car-menu/libUtils.patch "$U" 2>>"$L"
     mount -o remount,bind,exec,nosuid,nodev "$U" 2>>"$L"
+    if [ -f /var/car-menu/libVAPI.patch ]; then
+      mount --bind /var/car-menu/libVAPI.patch "$V" 2>>"$L"
+      mount -o remount,bind,exec,nosuid,nodev "$V" 2>>"$L"
+    fi
     sv restart qtcar 2>>"$L"
     sv restart qtcar-vehicle 2>>"$L"
   fi
+  # 5b) EAP feature keepalive
+  [ -f /home/tesla/eap-keepalive.sh ] && nohup sh /home/tesla/eap-keepalive.sh >/dev/null 2>&1 < /dev/null &
 
 
   # 6) Clash (mihomo) 启动 + Chromium netns 的流量导进 Clash
